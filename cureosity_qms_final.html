@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cureosity Clinic — Queue Management System (v2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f7fbff;
+    --white:#ffffff;
+    --muted:#6b7b86;
+    --cyan:#06b6d4;
+    --blue:#58a6ff;
+    --glass: rgba(6,182,212,0.06);
+    --shadow: 0 12px 36px rgba(8,40,56,0.06);
+    --radius:14px;
+    --header-h:72px;
+    --footer-h:64px;
+    --maxw:1200px;
+    --frame-shadow: 0 20px 48px rgba(6,182,212,0.10);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:'Poppins',system-ui,Segoe UI,Roboto,-apple-system,Arial;color:#052b34;
+    background:linear-gradient(180deg,#fbfeff 0%,var(--bg) 100%);
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+    padding-top:var(--header-h);
+    min-height:100vh;
+  }
+
+  /* Header */
+  header.topbar{
+    position:fixed;left:0;right:0;top:0;height:var(--header-h);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 20px;background:rgba(255,255,255,0.86);backdrop-filter:blur(6px);
+    box-shadow:0 8px 24px rgba(10,30,45,0.04);z-index:1000;border-bottom:1px solid rgba(10,20,30,0.04);
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;
+        background:linear-gradient(180deg,var(--cyan),var(--blue));box-shadow:0 8px 24px rgba(6,182,212,0.12)}
+  .logo svg{width:24px;height:24px;filter:drop-shadow(0 2px 8px rgba(6,182,212,0.12))}
+  .title{font-weight:700;font-size:18px}
+  .subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+
+  .header-actions{display:flex;gap:10px;align-items:center}
+  .btn{border:0;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+  .btn.ghost{background:transparent;border:1px solid rgba(11,34,51,0.06);color:#083244}
+  .btn.primary{background:var(--cyan);color:#062027;box-shadow:0 8px 20px rgba(6,182,212,0.12)}
+  .btn.ghost:focus, .btn.primary:focus{outline:2px solid rgba(6,182,212,0.14)}
+
+  /* container */
+  .container{max-width:var(--maxw);margin:28px auto;padding:0 20px;transition:opacity .28s ease, transform .28s ease}
+
+  /* split layout for admin */
+  .split{display:grid;grid-template-columns:420px 1fr;gap:22px;align-items:start}
+  .card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;border:1px solid rgba(6,182,212,0.04)}
+
+  /* form */
+  .form-row{display:flex;gap:10px;margin-bottom:12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type="text"], input[type="number"], select, textarea{
+    width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(10,20,30,0.06);background:transparent;font-size:14px;color:#052b34;
+  }
+  textarea{min-height:84px;resize:vertical}
+  .form-actions{display:flex;gap:10px;align-items:center;margin-top:8px}
+
+  /* doctor cards admin */
+  .doctors-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .doctor-card{padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(6,182,212,0.02), rgba(88,166,255,0.02));border:1px solid rgba(6,182,212,0.06);transition:transform .22s ease, box-shadow .22s ease}
+  .doctor-card:hover{transform:translateY(-6px);box-shadow:0 20px 48px rgba(6,182,212,0.06)}
+  .doc-top{display:flex;justify-content:space-between;align-items:center}
+  .doc-name{font-weight:700;color:#04313a}
+  .doc-spec{font-size:13px;color:var(--muted)}
+  .now-attending{font-size:15px;font-weight:700;margin-top:8px;color:#062f36}
+  .waiting{margin-top:8px;font-weight:600;color:#08494f}
+  .doc-controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+  /* display view container — fits between header and footer area */
+  .display-wrap{
+    min-height: calc(100vh - var(--header-h) - var(--footer-h) - 48px);
+    padding:28px; border-radius:18px; display:flex; align-items:center; justify-content:center;
+  }
+  .display-frame{
+    width:100%; border-radius:18px; padding:24px; background:linear-gradient(180deg, rgba(230,251,255,0.95), rgba(236,247,255,0.98)); box-shadow:var(--frame-shadow); border:1px solid rgba(6,182,212,0.06);
+  }
+  .display-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .display-card{
+    background:linear-gradient(180deg,#ffffff,#f3fbff);border-radius:14px;padding:18px;border:1px solid rgba(6,182,212,0.06);box-shadow:0 12px 30px rgba(8,40,56,0.04);text-align:center;min-height:140px;transition:transform .28s ease, box-shadow .28s ease, background .28s ease;
+  }
+  .display-card.updated{box-shadow:0 30px 60px rgba(6,182,212,0.12);transform:translateY(-8px);background:linear-gradient(180deg,#ffffff,#e9fcff)}
+  .display-doc{font-size:18px;font-weight:700;color:#06313a}
+  .display-now{margin-top:12px;font-weight:800;font-size:22px;color:#05353b}
+  .display-sub{margin-top:8px;color:var(--muted);font-weight:500}
+
+  /* floating animation */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .display-grid .display-card:nth-child(1) { animation: float 5s ease-in-out infinite; animation-delay: 0s; }
+  .display-grid .display-card:nth-child(2) { animation: float 5s ease-in-out infinite; animation-delay: 0.8s; }
+  .display-grid .display-card:nth-child(3) { animation: float 5s ease-in-out infinite; animation-delay: 1.6s; }
+  .display-grid .display-card:nth-child(4) { animation: float 5s ease-in-out infinite; animation-delay: 2.4s; }
+  .display-grid .display-card:nth-child(5) { animation: float 5s ease-in-out infinite; animation-delay: 3.2s; }
+
+  /* call/done button styles */
+  .btn-call{background:var(--cyan);color:#062027;padding:8px 12px;border-radius:999px;border:none;font-weight:700;box-shadow:0 8px 20px rgba(6,182,212,0.08);cursor:pointer}
+  .btn-done{background:transparent;color:var(--cyan);padding:8px 12px;border-radius:999px;border:1px solid rgba(6,182,212,0.18);font-weight:700;cursor:pointer}
+  .btn-call:hover{transform:translateY(-3px)}
+  .btn-done:hover{transform:translateY(-3px);background:rgba(6,182,212,0.04)}
+
+  /* transitions for switching views */
+  .view{opacity:1;transform:translateY(0);transition:opacity .36s ease, transform .36s ease}
+  .view.hidden{opacity:0;transform:translateY(8px);pointer-events:none;position:absolute;left:-9999px}
+
+  /* footer */
+  footer.site-footer{max-width:var(--maxw);margin:28px auto 36px;padding:18px 20px;color:var(--muted);text-align:center;border-top:1px solid rgba(6,182,212,0.04);font-size:13px;border-radius:8px}
+
+  /* responsive */
+  @media (max-width:1000px){
+    .split{grid-template-columns:1fr;gap:14px}
+    body{padding-top:88px}
+    .display-wrap{min-height: calc(100vh - var(--header-h) - var(--footer-h) - 24px); padding:18px}
+    .display-frame{padding:18px}
+  }
+
+  /* small helpers */
+  .muted{color:var(--muted)}
+  .center{display:flex;align-items:center;justify-content:center}
+  .tiny{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="topbar" role="banner">
+  <div class="brand" role="heading" aria-level="1">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6V4z" fill="white"/></svg>
+    </div>
+    <div>
+      <div class="title">Cureosity Clinic</div>
+      <div class="subtitle">Queue Management System</div>
+    </div>
+  </div>
+
+  <div class="header-actions" role="toolbar" aria-label="Header actions">
+    <button id="btnSwitch" class="btn ghost" title="Switch between admin and display views">Switch View</button>
+    <button id="btnReset" class="btn ghost" title="Reset all queues">Reset Queues</button>
+  </div>
+</header>
+
+<main class="container" id="container">
+
+  <!-- Admin View -->
+  <section id="adminView" class="view" aria-hidden="false">
+    <div class="split">
+      <!-- LEFT: Add patient form -->
+      <div>
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Add Patient</h3>
+          <p class="muted" style="margin:0 0 12px 0">Register patient details and assign to a doctor.</p>
+
+          <form id="patientForm" autocomplete="off">
+            <div class="form-row" style="flex-direction:column">
+              <label for="name">Full name</label>
+              <input id="name" name="name" type="text" placeholder="Juan Dela Cruz" required>
+            </div>
+
+            <div class="form-row">
+              <div style="flex:1">
+                <label for="age">Age</label>
+                <input id="age" name="age" type="number" min="0" placeholder="e.g., 28">
+              </div>
+              <div style="width:140px">
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender">
+                  <option value="">Prefer not to say</option>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row" style="flex-direction:column">
+              <label for="concern">Concern / Chief complaint</label>
+              <textarea id="concern" name="concern" placeholder="Brief description (e.g. cough, check-up)"></textarea>
+            </div>
+
+            <div class="form-row" style="flex-direction:column">
+              <label for="doctor">Assign to Doctor</label>
+              <select id="doctor" name="doctor" required>
+                <!-- JS fills -->
+              </select>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn primary">Add Patient</button>
+              <button type="button" id="btnAddAuto" class="btn ghost" title="Auto-assign to shortest queue">Add & Auto-Assign</button>
+            </div>
+          </form>
+
+          <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+            Tip: Use <strong>Call Next</strong> to move the next patient into <em>Now Attending</em>. Both views support Call Next & Done.
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Doctor queue list -->
+      <div>
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Doctors & Queues</h3>
+          <p class="muted" style="margin:0 0 12px 0">Quick overview of each doctor's current patient and queue.</p>
+
+          <div id="doctorsList" class="doctors-list" aria-live="polite"></div>
+
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+            <button id="btnCallAll" class="btn ghost">Call All Next</button>
+            <button id="btnClearNow" class="btn ghost">Clear All Now Attending</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Display View -->
+  <section id="displayView" class="view hidden" aria-hidden="true">
+    <div class="display-wrap">
+      <div class="display-frame">
+        <h3 style="margin:0 0 10px 0">Now Attending — Cureosity Clinic</h3>
+        <p class="muted" style="margin:0 0 18px 0">Public waiting screen — interactive controls visible.</p>
+
+        <div id="displayGrid" class="display-grid"></div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer appears after content -->
+  <footer class="site-footer" id="siteFooter" role="contentinfo">
+    <div>© 2025 Cureosity Clinic | Queue Management System</div>
+    <div class="tiny">Empowering patient care through smart queue solutions.</div>
+  </footer>
+</main>
+
+<script>
+/* Cureosity Clinic QMS — v2
+ - Combined admin + display views
+ - Call Next & Done buttons visible in both views
+ - Floating animation (slightly offset)
+ - Display view sized to fit between header and footer (no scroll to see content)
+ - Footer appears after content
+ - BroadcastChannel + localStorage sync
+*/
+
+const urlParams = new URLSearchParams(location.search);
+const initialMode = urlParams.get('mode') === 'display' ? 'display' : 'admin';
+const STORAGE_KEY = 'cureosity_qms_v2';
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('cureosity_qms_channel_v2') : null;
+
+const DEFAULT_DOCTORS = [
+  { id: 'd1', name: 'Dr. Go', spec: 'General Practitioner' },
+  { id: 'd2', name: 'Dr. Refuerzo', spec: 'Cardiologist' },
+  { id: 'd3', name: 'Dr. Fontanoza', spec: 'Pediatrician' },
+  { id: 'd4', name: 'Dr. Idol', spec: 'Dermatologist' },
+  { id: 'd5', name: 'Dra. Adams', spec: 'Neurologist' }
+];
+
+let state = { nextTicket: 1, doctors: DEFAULT_DOCTORS.slice(), queues: {}, nowAttending: {}, patients: {} };
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){
+    try{
+      const parsed = JSON.parse(raw);
+      state = Object.assign({}, state, parsed);
+      state.doctors = state.doctors || DEFAULT_DOCTORS.slice();
+      state.queues = state.queues || {};
+      state.nowAttending = state.nowAttending || {};
+      state.patients = state.patients || {};
+      state.doctors.forEach(d => { state.queues[d.id] = state.queues[d.id] || []; state.nowAttending[d.id] = state.nowAttending[d.id] || null; });
+      if(typeof state.nextTicket !== 'number') state.nextTicket = 1;
+    }catch(e){
+      console.warn('invalid saved state; resetting', e);
+      resetState();
+    }
+  } else resetState();
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function resetState(){
+  state = { nextTicket: 1, doctors: DEFAULT_DOCTORS.slice(), queues: {}, nowAttending: {}, patients: {} };
+  state.doctors.forEach(d => { state.queues[d.id] = []; state.nowAttending[d.id] = null; });
+  saveState();
+  broadcast('reset', {});
+}
+
+/* helpers */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+function uid(prefix='id'){ return prefix + '-' + Date.now().toString(36) + '-' + Math.floor(Math.random()*999).toString(36); }
+function pad(n,l=3){ return String(n).padStart(l,'0'); }
+function prettyTime(ts){ const d = new Date(ts); return d.toLocaleTimeString([], { hour12:false }); }
+
+/* tickets & actions */
+function genTicket(){ const t = state.nextTicket++; saveState(); return 'C-' + pad(t,3); }
+
+function addPatient({ name, age, gender, concern, doctorId }){
+  if(!doctorId) doctorId = shortestDoctor();
+  const id = uid('p'); const ticket = genTicket();
+  const patient = { id, ticket, name: name || 'Anonymous', age: age || '', gender: gender || '', concern: concern || '', createdAt: Date.now() };
+  state.patients[id] = patient;
+  state.queues[doctorId] = state.queues[doctorId] || [];
+  state.queues[doctorId].push(patient);
+  saveState();
+  broadcast('addPatient', { doctorId, patient });
+  renderAll();
+  return patient;
+}
+
+function callNext(doctorId){
+  const q = state.queues[doctorId] || [];
+  if(q.length === 0) return null;
+  const patient = q.shift();
+  state.nowAttending[doctorId] = patient;
+  saveState();
+  broadcast('callNext', { doctorId, patient });
+  renderAll();
+  flashDisplay(doctorId);
+  return patient;
+}
+
+function doneNow(doctorId){
+  // mark current as done -> clear nowAttending
+  state.nowAttending[doctorId] = null;
+  saveState();
+  broadcast('done', { doctorId });
+  renderAll();
+}
+
+function removeFromQueue(doctorId, patientId){
+  state.queues[doctorId] = (state.queues[doctorId] || []).filter(p => p.id !== patientId);
+  saveState();
+  broadcast('remove', { doctorId, patientId });
+  renderAll();
+}
+
+function shortestDoctor(){
+  let best = null;
+  state.doctors.forEach(d => {
+    const len = (state.queues[d.id] || []).length;
+    if(best === null || len < best.len) best = { id: d.id, len };
+  });
+  return best ? best.id : state.doctors[0].id;
+}
+
+/* broadcast wrapper */
+function broadcast(action, payload){
+  const msg = { action, payload, at: Date.now() };
+  try{ if(bc) bc.postMessage(msg); } catch(e){ console.warn('bc error', e); }
+}
+
+/* bc listener */
+if(bc){
+  bc.onmessage = (ev) => {
+    const { action, payload } = ev.data || {};
+    if(!action) return;
+    switch(action){
+      case 'addPatient': {
+        const { doctorId, patient } = payload;
+        const existsQ = (state.queues[doctorId] || []).some(p => p.id === patient.id);
+        const existsNow = Object.values(state.nowAttending || {}).some(p => p && p.id === patient.id);
+        if(!existsQ && !existsNow){
+          state.patients[patient.id] = patient;
+          state.queues[doctorId] = state.queues[doctorId] || [];
+          state.queues[doctorId].push(patient);
+          saveState(); renderAll();
+        }
+      } break;
+      case 'callNext': {
+        const { doctorId, patient } = payload;
+        state.nowAttending[doctorId] = patient;
+        state.queues[doctorId] = (state.queues[doctorId] || []).filter(p => p.id !== patient.id);
+        state.patients[patient.id] = patient;
+        saveState(); renderAll(); flashDisplay(doctorId);
+      } break;
+      case 'done': {
+        const { doctorId } = payload;
+        state.nowAttending[doctorId] = null; saveState(); renderAll();
+      } break;
+      case 'remove': {
+        const { doctorId, patientId } = payload;
+        state.queues[doctorId] = (state.queues[doctorId] || []).filter(p => p.id !== patientId);
+        saveState(); renderAll();
+      } break;
+      case 'reset': {
+        loadState(); renderAll();
+      } break;
+      default: console.log('unknown action', action);
+    }
+  };
+}
+
+/* UI refs */
+const adminView = $('#adminView');
+const displayView = $('#displayView');
+const doctorsListEl = $('#doctorsList');
+const displayGridEl = $('#displayGrid');
+const patientForm = $('#patientForm');
+const doctorSelect = $('#doctor');
+const btnSwitch = $('#btnSwitch');
+const btnReset = $('#btnReset');
+
+/* render admin doctors */
+function renderDoctorsAdmin(){
+  // fill select
+  doctorSelect.innerHTML = '';
+  const ph = document.createElement('option'); ph.value = ''; ph.textContent = '— Select doctor —'; doctorSelect.appendChild(ph);
+  state.doctors.forEach(d => {
+    const o = document.createElement('option'); o.value = d.id; o.textContent = `${d.name} — ${d.spec}`; doctorSelect.appendChild(o);
+  });
+
+  // cards
+  doctorsListEl.innerHTML = '';
+  state.doctors.forEach(d => {
+    const card = document.createElement('div'); card.className = 'doctor-card'; card.dataset.id = d.id;
+    const top = document.createElement('div'); top.className = 'doc-top';
+    const nm = document.createElement('div'); nm.className = 'doc-name'; nm.textContent = d.name;
+    const sp = document.createElement('div'); sp.className = 'doc-spec'; sp.textContent = d.spec;
+    top.appendChild(nm); top.appendChild(sp);
+
+    const now = document.createElement('div'); now.className = 'now-attending'; now.textContent = 'Now Attending: ' + (state.nowAttending[d.id] ? `${state.nowAttending[d.id].ticket} — ${state.nowAttending[d.id].name}` : '—');
+
+    const waiting = document.createElement('div'); waiting.className = 'waiting'; waiting.textContent = 'Waiting: ' + ((state.queues[d.id] || []).length);
+
+    const ctrls = document.createElement('div'); ctrls.className = 'doc-controls';
+
+    // call next (primary)
+    const callBtn = document.createElement('button'); callBtn.className = 'btn-call'; callBtn.textContent = 'Call Next';
+    callBtn.addEventListener('click', () => {
+      const res = callNext(d.id);
+      if(!res) alert('No patients waiting for ' + d.name);
+    });
+    // done button
+    const doneBtn = document.createElement('button'); doneBtn.className = 'btn-done'; doneBtn.textContent = 'Done';
+    doneBtn.addEventListener('click', () => {
+      if(state.nowAttending[d.id]){
+        if(confirm(`Mark ${state.nowAttending[d.id].ticket} — ${state.nowAttending[d.id].name} as done for ${d.name}?`)){
+          doneNow(d.id);
+        }
+      } else alert('No current patient to mark as done.');
+    });
+
+    // view queue and remove
+    const viewBtn = document.createElement('button'); viewBtn.className = 'btn ghost'; viewBtn.textContent = 'View Queue';
+    viewBtn.addEventListener('click', () => showQueue(d.id));
+    const remBtn = document.createElement('button'); remBtn.className = 'btn ghost'; remBtn.textContent = 'Remove';
+    remBtn.addEventListener('click', () => {
+      const q = state.queues[d.id] || []; if(!q.length){ alert('No patients in queue'); return; }
+      const p = q[0];
+      if(confirm(`Remove ${p.ticket} — ${p.name} from ${d.name}'s queue?`)) removeFromQueue(d.id, p.id);
+    });
+
+    ctrls.appendChild(callBtn); ctrls.appendChild(doneBtn); ctrls.appendChild(viewBtn); ctrls.appendChild(remBtn);
+    card.appendChild(top); card.appendChild(now); card.appendChild(waiting); card.appendChild(ctrls);
+    doctorsListEl.appendChild(card);
+  });
+}
+
+/* render display cards (with controls visible) */
+function renderDisplay(){
+  displayGridEl.innerHTML = '';
+  state.doctors.forEach((d, idx) => {
+    const c = document.createElement('div'); c.className = 'display-card'; c.id = 'display-' + d.id;
+    const dn = document.createElement('div'); dn.className = 'display-doc'; dn.textContent = d.name;
+    const ds = document.createElement('div'); ds.className = 'display-sub'; ds.textContent = d.spec;
+    const now = document.createElement('div'); now.className = 'display-now'; now.textContent = state.nowAttending[d.id] ? `${state.nowAttending[d.id].ticket} — ${state.nowAttending[d.id].name}` : '—';
+    const waiting = document.createElement('div'); waiting.className = 'display-sub'; waiting.textContent = 'Waiting: ' + ((state.queues[d.id] || []).length);
+
+    // controls visible in display as requested
+    const ctrls = document.createElement('div'); ctrls.style.marginTop = '12px'; ctrls.style.display = 'flex'; ctrls.style.gap = '8px'; ctrls.style.justifyContent = 'center';
+    const callBtn = document.createElement('button'); callBtn.className = 'btn-call'; callBtn.textContent = 'Call Next';
+    callBtn.addEventListener('click', () => {
+      const res = callNext(d.id);
+      if(!res) alert('No patients waiting for ' + d.name);
+    });
+    const doneBtn = document.createElement('button'); doneBtn.className = 'btn-done'; doneBtn.textContent = 'Done';
+    doneBtn.addEventListener('click', () => {
+      if(state.nowAttending[d.id]){
+        if(confirm(`Mark ${state.nowAttending[d.id].ticket} — ${state.nowAttending[d.id].name} as done for ${d.name}?`)){
+          doneNow(d.id);
+        }
+      } else alert('No current patient to mark as done.');
+    });
+
+    ctrls.appendChild(callBtn); ctrls.appendChild(doneBtn);
+
+    c.appendChild(dn); c.appendChild(ds); c.appendChild(now); c.appendChild(waiting); c.appendChild(ctrls);
+    displayGridEl.appendChild(c);
+  });
+
+  updateLastUpdated();
+}
+
+/* combined render */
+function renderAll(){
+  renderDoctorsAdmin();
+  renderDisplay();
+}
+
+/* show queue alert */
+function showQueue(doctorId){
+  const d = state.doctors.find(x=>x.id===doctorId);
+  const q = state.queues[doctorId] || [];
+  const now = state.nowAttending[doctorId];
+  const lines = q.map((p,i)=> `${i+1}. ${p.ticket} — ${p.name} ${p.age ? '('+p.age+'y)':''}`).join('\n') || '(empty)';
+  alert(`${d.name} — ${d.spec}\n\nNow Attending:\n${ now ? now.ticket + ' — ' + now.name : '—'}\n\nQueue:\n${lines}`);
+}
+
+/* visual flash for display */
+function flashDisplay(doctorId){
+  const el = document.getElementById('display-' + doctorId);
+  if(!el) return;
+  el.classList.add('updated');
+  updateLastUpdated();
+  setTimeout(()=> el.classList.remove('updated'), 1600);
+}
+
+/* last updated text */
+function updateLastUpdated(){
+  const footer = document.getElementById('siteFooter');
+  // Show last-updated timestamp inside footer as well
+  if(footer){
+    footer.querySelector('.tiny').textContent = 'Last updated: ' + prettyTime(Date.now());
+  }
+}
+
+/* view switching (hide one -> show another; hidden view removed from layout) */
+function showAdmin(){
+  adminView.classList.remove('hidden');
+  displayView.classList.add('hidden');
+  const u = new URL(location.href); u.searchParams.set('mode','admin'); history.replaceState({}, '', u.toString());
+}
+function showDisplay(){
+  adminView.classList.add('hidden');
+  displayView.classList.remove('hidden');
+  const u = new URL(location.href); u.searchParams.set('mode','display'); history.replaceState({}, '', u.toString());
+}
+function toggleView(){ if(displayView.classList.contains('hidden')) showDisplay(); else showAdmin(); }
+
+btnSwitch.addEventListener('click', toggleView);
+btnReset.addEventListener('click', () => {
+  if(confirm('Reset all queues, tickets, and patients?')) { resetState(); renderAll(); }
+});
+
+/* form handlers */
+patientForm.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const name = $('#name').value.trim();
+  const age = $('#age').value.trim();
+  const gender = $('#gender').value;
+  const concern = $('#concern').value.trim();
+  const doctorId = $('#doctor').value;
+  if(!name){ alert('Please enter the patient name.'); $('#name').focus(); return; }
+  if(!doctorId){ alert('Please choose a doctor (or use Add & Auto-Assign).'); $('#doctor').focus(); return; }
+  addPatient({ name, age, gender, concern, doctorId });
+  patientForm.reset();
+});
+$('#btnAddAuto').addEventListener('click', () => {
+  const name = $('#name').value.trim();
+  const age = $('#age').value.trim();
+  const gender = $('#gender').value;
+  const concern = $('#concern').value.trim();
+  if(!name){ alert('Enter name before auto-assign'); $('#name').focus(); return; }
+  const docId = shortestDoctor();
+  addPatient({ name, age, gender, concern, doctorId: docId });
+  patientForm.reset();
+});
+
+/* batch actions */
+$('#btnCallAll').addEventListener('click', () => { state.doctors.forEach(d => { if((state.queues[d.id] || []).length) callNext(d.id); }); });
+$('#btnClearNow').addEventListener('click', () => {
+  if(!confirm('Clear all "Now Attending" entries?')) return;
+  state.doctors.forEach(d => state.nowAttending[d.id] = null);
+  saveState(); broadcast('clearNowAll', {}); renderAll();
+});
+
+/* storage listener (other tabs) */
+window.addEventListener('storage', (e) => {
+  if(e.key === STORAGE_KEY){ try{ loadState(); renderAll(); }catch(e){console.warn(e);} }
+});
+
+/* init */
+loadState();
+renderAll();
+if(initialMode === 'display') showDisplay(); else showAdmin();
+/* keep last-updated ticking */
+setInterval(() => { updateLastUpdated(); }, 1000);
+
+</script>
+</body>
+</html>
